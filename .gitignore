@@ -32,3 +32,6 @@ instance/
 data/
 instance/
 .pytest_cache/
+data/
+instance/
+.pytest_cache/
