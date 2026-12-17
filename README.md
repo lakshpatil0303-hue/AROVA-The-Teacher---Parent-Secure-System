@@ -6,12 +6,6 @@ attendance, notices, and real-time chat with teachers.
 
 ## Setup
 
-**Requirements:** Python 3.11 or 3.12 (not 3.13/3.14 — OpenCV wheels aren't
-reliable on the newest Python yet).
-
-> ⚠️ Avoid installing/running this from inside a OneDrive-synced folder.
-> OneDrive sync + Windows Application Control policies commonly block native
-> DLLs (numpy/opencv) from loading. Use a plain local path like `C:\Projects\AROVA`.
 
 ```bash
 # 1. Clone and enter the project
@@ -46,28 +40,8 @@ console). If left blank, the app falls back to printing the OTP to the
 console — handy for local development without a Twilio account, but **not**
 something you want in production.
 
-### Configuring the admin account
-
-On first run, when the database has no admin yet, the app creates one. Put a
-strong `ADMIN_BOOTSTRAP_PASSWORD` in `config/secrets.env`, **or leave it blank**
-and a random 16-character password is generated and printed **once** in the
-server log (`docker logs <container>`). Placeholder or short passwords (such as
-`change-this-immediately`) are never used.
-
-Change the password at any time (also fixes an old database whose admin still
-has a placeholder password; the app warns at startup if that is the case):
-
+ 
 ```
-docker exec -it <container> python manage.py set-admin-password
-# or without a terminal prompt:
-docker exec -e ADMIN_NEW_PASSWORD="a-long-new-password" <container> python manage.py set-admin-password
-```
-
-The admin login isn't linked anywhere in the UI on purpose; go to
-`/admin/login` directly.
-
-New teacher registrations are **pending until an admin approves them** from
-the admin dashboard — they can't log in until then.
 
 ## Project structure
 
@@ -100,22 +74,7 @@ tests/test_security.py   Regression tests for the login guards, OTP, sockets and
 Dockerfile, Procfile     Deployment (see below)
 ```
 
-## Security notes
 
-- `config/secrets.env`, the SQLite database, and anything under `faces/` are
-  gitignored on purpose — they contain secrets or personal (biometric) data
-  and should never be committed. `faces/` holds face *embeddings*, not photos,
-  but they are still biometric data: keep that volume private.
-- If an Aadhaar image or other personal ID was committed to this repo in the
-  past, it's still in git history even after deleting the file. Remove it with
-  `git filter-repo` (or BFG Repo-Cleaner) and force-push, then rotate anything
-  that might have been exposed.
-- **Sign-in model.** A parent is signed in only after the face check passes
-  (the `face_verified` session flag is set in exactly one place). Every
-  protected page is wrapped in a login guard that redirects to the sign-in page
-  and re-checks the database each request. Set a long random `SECRET_KEY` — if
-  it's missing the app uses a random one per start (safe, but signs everyone out
-  on each restart).
 
 ## How face login works
 
@@ -174,24 +133,6 @@ docker run --rm -p 5000:5000 `
   arova
 ```
 
-* `config/secrets.env` is deliberately **not** copied into the image
-  (`.dockerignore`); it reaches the container through `--env-file`.
-* The two `-v` mounts are what make the database (`/app/data/arova.db`) and the
-  registered faces survive. The app prints a `[security] WARNING` at startup if
-  either folder is not a mounted volume, and forces a relative `DATABASE_URL`
-  to `/app/data/arova.db` instead of silently keeping it inside the container.
-* In `secrets.env` keep comments on their own line: `--env-file` does not
-  understand trailing `# comments`.
-* `DEMO_MODE` must stay `false`. With it on, every OTP is printed on the web
-  page and anyone can register someone else's phone number. Without Twilio,
-  OTPs appear in `docker logs`, which is enough for testing.
-* Behind a reverse proxy set `TRUST_PROXY=1` so rate limits see real visitor
-  addresses.
-
-**The face camera requires HTTPS.** Browsers block `getUserMedia` (camera
-access) on any page that isn't `https://` or `localhost`. Most PaaS providers
-give you HTTPS automatically; if you're on a bare VPS, put it behind a
-reverse proxy (nginx/Caddy) with Let's Encrypt.
 
 **Local file storage won't survive restarts on most hosts.** SQLite
 (`arova.db`) and the registered face embeddings (`faces/`) live on local disk. Many platforms
