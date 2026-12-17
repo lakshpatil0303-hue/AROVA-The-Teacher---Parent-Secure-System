@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% set hide_navbar = true %}
+{% block title %}Teacher Login — AROVA{% endblock %}
+{% block content %}
+
+<div class="auth-shell">
+  <div class="auth-topbar"><a href="/" class="brand"><span class="brand-ring"></span> AROVA</a></div>
+
+  <div class="auth-bg">
+    <div class="auth-card">
+
+      <h2>Teacher Login</h2>
+      <p class="auth-subtext">Sign in with your Teacher ID and password.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash-error">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Teacher ID</label>
+        <input type="text" name="teacher_id" placeholder="e.g. T101" required>
+
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Enter password" required>
+
+        <button type="submit">Login</button>
+      </form>
+
+      <p class="auth-foot"><a href="/teacher-register">Register as Teacher</a> · <a href="/teacher-forgot-password">Forgot password?</a></p>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

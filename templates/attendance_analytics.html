@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Attendance Analytics — AROVA{% endblock %}
+{% block content %}
+
+<div class="page">
+
+  <div class="page-header" style="margin-bottom:20px;">
+    <div>
+      <span class="eyebrow">Attendance</span>
+      <h2>Analytics</h2>
+    </div>
+  </div>
+
+  <div class="table-card" style="padding:30px;">
+    <canvas id="attendanceChart"></canvas>
+  </div>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/chart.umd.js') }}"></script>
+
+<script>
+const labels = {{ names | tojson }};
+const dataValues = {{ data | tojson }};
+
+const ctx = document.getElementById('attendanceChart').getContext('2d');
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'Attendance %',
+            data: dataValues,
+            backgroundColor: '#f2a93b',
+            borderColor: '#d88f22',
+            borderWidth: 1,
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { labels: { color: "#17203a" } }
+        },
+        scales: {
+            y: { beginAtZero: true, max: 100, ticks: { color: "#17203a" } },
+            x: { ticks: { color: "#17203a" } }
+        }
+    }
+});
+</script>
+{% endblock %}

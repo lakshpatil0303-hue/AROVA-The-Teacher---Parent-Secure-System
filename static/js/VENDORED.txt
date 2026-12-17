@@ -1,0 +1,4 @@
+Vendored third-party scripts (served locally so no external site can inject code):
+  socket.io.min.js  socket.io-client 4.5.4  (MIT)
+  chart.umd.js      chart.js 4.4.3          (MIT)
+To update: npm pack <pkg>@<version> and copy dist/ files here.

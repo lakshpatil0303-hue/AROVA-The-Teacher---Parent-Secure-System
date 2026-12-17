@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Parent Dashboard — AROVA{% endblock %}
+{% block content %}
+
+<div class="page">
+
+  <div class="page-header">
+    <div>
+      <span class="eyebrow">Parent Dashboard</span>
+      <h2>Welcome back</h2>
+      <p class="subtext">Signed in as {{ session['phone'] }}</p>
+    </div>
+    <a href="{{ url_for('auth.logout') }}"><button class="btn btn-danger">Logout</button></a>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="{% if category == 'error' %}page-flash-error{% else %}page-flash-success{% endif %}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="card-grid">
+
+    <div class="card">
+      <h3>📊 Attendance</h3>
+      {% if children %}
+        {% for child in children %}
+          <div style="margin-bottom:14px;">
+            <strong>{{ child.student.name }}</strong>
+            {% if child.attendance %}
+              <p>Total lectures: {{ child.attendance.total_Lectures }}</p>
+              <p>Present: {{ child.attendance.present_Lectures }}</p>
+              {% if child.attendance.total_Lectures %}
+                <p>Attendance: {{ (child.attendance.present_Lectures / child.attendance.total_Lectures * 100) | round(2) }}%</p>
+              {% endif %}
+            {% else %}
+              <p class="empty-state">No attendance record found yet.</p>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="empty-state">No student is linked to your number yet. Ask a teacher to add your child.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h3>📢 Notices</h3>
+      {% if notices %}
+        {% for notice in notices %}
+          <div class="list-row"><span>{{ notice.message }}</span></div>
+        {% endfor %}
+      {% else %}
+        <p class="empty-state">No notices yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h3>💬 Chat with Teachers</h3>
+      {% if teacher_list %}
+        {% for entry in teacher_list %}
+          <div class="list-row">
+            <div>
+              <strong>{{ entry.teacher.name }}</strong><br>
+              <small>Teacher ID: {{ entry.teacher.teacher_id }}</small>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              {% if entry.unread > 0 %}
+                <span class="badge">{{ entry.unread }}</span>
+              {% endif %}
+              <a href="{{ url_for('parent.parent_chat', teacher_id=entry.teacher.id) }}">
+                <button class="btn btn-dark btn-sm">Open Chat</button>
+              </a>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="empty-state">No teachers available.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h3>👤 Profile</h3>
+      <p>Phone: {{ session['phone'] }}</p>
+      <p>Status: Active Parent</p>
+    </div>
+
+  </div>
+
+</div>
+
+{% endblock %}

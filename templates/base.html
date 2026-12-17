@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}AROVA{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>window.CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;</script>
+</head>
+<body>
+
+{% if not hide_navbar %}
+<div class="navbar">
+    <a href="/" class="brand"><span class="brand-ring"></span> AROVA</a>
+    <div class="navbar-links">
+        {% if session.get('role') == 'parent' %}
+            <a href="{{ url_for('parent.parent_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('parent.parent_chat_list') }}">Chats</a>
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+        {% elif session.get('role') == 'teacher' %}
+            <a href="{{ url_for('teacher.teacher_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('teacher.manage_notices') }}">Notices</a>
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+        {% elif session.get('role') == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+        {% else %}
+            <a href="/login">Parent Login</a>
+            <a href="/teacher-login">Teacher Login</a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% block content %}{% endblock %}
+
+</body>
+</html>

@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% set hide_navbar = true %}
+{% block title %}Register Your Face — AROVA{% endblock %}
+{% block content %}
+
+<div class="auth-shell">
+  <div class="auth-topbar"><a href="/" class="brand"><span class="brand-ring"></span> AROVA</a></div>
+
+  <div class="auth-bg">
+    <div class="auth-card" style="max-width:440px;">
+
+      <h2>Register Your Face</h2>
+      <p class="auth-subtext">
+        We'll capture {{ samples_needed }} clear photos so future logins can
+        recognise you. Look straight at the camera, keep your whole face in the
+        frame and make sure the light is on your face (not behind you).
+      </p>
+
+      <video id="video" class="scan-video" style="transform:scaleX(-1);" autoplay muted playsinline></video>
+
+      <p id="status" class="scan-status">Waiting for camera…</p>
+
+      <div style="height:6px;border-radius:4px;background:rgba(255,255,255,0.08);overflow:hidden;margin-bottom:18px;">
+        <div id="progressBar" style="height:100%;width:0%;background:#f2a93b;transition:width 0.3s ease;"></div>
+      </div>
+
+      <p id="diag" style="font-size:12px;opacity:.6;text-align:center;margin:0 0 14px;min-height:16px;"></p>
+
+      <button id="startBtn" class="btn btn-primary btn-block">Start Capture</button>
+
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const video = document.getElementById("video");
+    const statusText = document.getElementById("status");
+    const diagText = document.getElementById("diag");
+    const startBtn = document.getElementById("startBtn");
+    const progressBar = document.getElementById("progressBar");
+
+    let SAMPLES_NEEDED = {{ samples_needed }};
+    const MAX_SECONDS = 90;          // give up (visibly) instead of spinning forever
+    const MAX_CONSECUTIVE_ERRORS = 6;
+
+    let capturedCount = 0;
+    let attempts = 0;
+    let errors = 0;
+    let running = false;
+    let startedAt = 0;
+    let stream = null;
+
+    function setStatus(msg) { statusText.innerText = msg; }
+    function updateDiag(extra) {
+        const res = video.videoWidth ? `${video.videoWidth}x${video.videoHeight}` : "no video yet";
+        diagText.innerText = `camera ${res} · tries ${attempts} · saved ${capturedCount}/${SAMPLES_NEEDED}` + (extra ? ` · ${extra}` : "");
+    }
+    function stopCamera() {
+        if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    }
+    function giveUp(msg) {
+        running = false;
+        stopCamera();
+        setStatus(msg);
+        startBtn.disabled = false;
+        startBtn.innerText = "Try Again";
+    }
+
+    startBtn.onclick = async () => {
+
+        startBtn.disabled = true;
+
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false
+            });
+        } catch (error) {
+            console.error(error);
+            if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
+                setStatus("No camera found on this device");
+            } else if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
+                setStatus("Camera permission denied — allow access and retry");
+            } else {
+                setStatus("Could not access camera: " + error.message);
+            }
+            startBtn.disabled = false;
+            return;
+        }
+
+        video.srcObject = stream;
+        capturedCount = 0;
+        attempts = 0;
+        errors = 0;
+        progressBar.style.width = "0%";
+        running = true;
+        startedAt = performance.now();
+        setStatus("Starting camera…");
+        setTimeout(captureFrame, 600);
+    };
+
+    // One request at a time: the next capture is only scheduled after the
+    // previous response has been handled.
+    async function captureFrame() {
+
+        if (!running) return;
+
+        if (performance.now() - startedAt > MAX_SECONDS * 1000) {
+            giveUp(`Couldn't capture ${SAMPLES_NEEDED} clear photos in ${MAX_SECONDS}s. Face the camera in good light and try again.`);
+            updateDiag("timed out");
+            return;
+        }
+
+        // The video needs a real first frame, otherwise the canvas is 0x0.
+        if (video.readyState < 2 || !video.videoWidth) {
+            setStatus("Waiting for camera to start…");
+            setTimeout(captureFrame, 300);
+            return;
+        }
+
+        attempts++;
+
+        const scale = Math.min(1, 640 / video.videoWidth);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = canvas.toDataURL("image/jpeg", 0.9);
+
+        let delay = 450;
+
+        try {
+            const res = await fetch("/save-face-sample", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": window.CSRF_TOKEN },
+                body: JSON.stringify({ image: imageData })
+            });
+
+            let data = null;
+            try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
+
+            if (data && data.reason === "no_session") {
+                giveUp(data.message);
+                updateDiag(`HTTP ${res.status}`);
+                return;
+            }
+
+            if (!res.ok || !data) {
+                errors++;
+                setStatus(`Server error (HTTP ${res.status}) — see the terminal running the server`);
+                updateDiag(`HTTP ${res.status}`);
+                if (errors >= MAX_CONSECUTIVE_ERRORS) { giveUp("The server keeps returning errors. Check its terminal output."); return; }
+                delay = 1200;
+            } else {
+                errors = 0;
+                if (data.needed) SAMPLES_NEEDED = data.needed;
+                capturedCount = data.count || 0;
+                progressBar.style.width = Math.round((capturedCount / SAMPLES_NEEDED) * 100) + "%";
+                setStatus(data.message);
+                updateDiag();
+                if (data.saved) delay = 700;    // small pause so the shots aren't identical
+            }
+
+        } catch (err) {
+            console.error(err);
+            errors++;
+            setStatus("Network error talking to the server — retrying…");
+            updateDiag(String(err));
+            if (errors >= MAX_CONSECUTIVE_ERRORS) { giveUp("Lost connection to the server."); return; }
+            delay = 1200;
+        }
+
+        if (capturedCount >= SAMPLES_NEEDED) {
+            running = false;
+            finishRegistration();
+            return;
+        }
+
+        setTimeout(captureFrame, delay);
+    }
+
+    async function finishRegistration() {
+        setStatus("Finishing up...");
+
+        try {
+            const res = await fetch("/finish-face-registration", { method: "POST", headers: { "X-CSRF-Token": window.CSRF_TOKEN } });
+
+            let data = null;
+            try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
+
+            if (res.ok && data && data.success) {
+                stopCamera();
+                window.location.href = data.redirect;
+                return;
+            }
+
+            const reason = (data && data.error) ? data.error : `Server returned HTTP ${res.status} with no details`;
+            giveUp("Registration failed: " + reason);
+            updateDiag(`HTTP ${res.status}`);
+
+        } catch (err) {
+            console.error(err);
+            giveUp("Registration failed: could not reach the server (" + err + ")");
+        }
+    }
+
+});
+</script>
+{% endblock %}

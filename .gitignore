@@ -1,0 +1,31 @@
+# Environments
+venv/
+__pycache__/
+*.pyc
+
+# Secrets - never commit real credentials
+config/secrets.env
+
+# Local database
+Database/db.sqlite3
+*.db
+
+# Logs
+logs/*.log
+
+# Registered face images and uploaded ID scans (sensitive personal data)
+faces/*
+!faces/.gitkeep
+uploads/temp_ids/*
+!uploads/temp_ids/.gitkeep
+
+# Trained face-recognition model (regenerate via services/face_service.py)
+Database/face_model.yml
+Database/face_labels.json
+
+# OS / editor
+.DS_Store
+.vscode/
+data/
+instance/
+.pytest_cache/

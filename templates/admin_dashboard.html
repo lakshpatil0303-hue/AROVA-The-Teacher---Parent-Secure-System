@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — AROVA{% endblock %}
+{% block content %}
+
+<div class="page">
+
+  <div class="page-header">
+    <div>
+      <span class="eyebrow">Admin</span>
+      <h2>Welcome, {{ session['name'] }}</h2>
+      <p class="subtext">Approve teachers and oversee registered accounts.</p>
+    </div>
+    <a href="{{ url_for('auth.logout') }}"><button class="btn btn-danger">Logout</button></a>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="{% if category == 'error' %}page-flash-error{% else %}page-flash-success{% endif %}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="card-plain" style="margin-bottom:24px;">
+    <h3>🕓 Pending Teacher Approvals</h3>
+    {% if pending_teachers %}
+      {% for teacher in pending_teachers %}
+        <div class="list-row">
+          <div>
+            <strong>{{ teacher.name }}</strong><br>
+            <small>ID: {{ teacher.teacher_id }} · {{ teacher.phone }}</small>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <form method="POST" action="{{ url_for('admin.approve_teacher', teacher_id=teacher.id) }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-teal btn-sm">Approve</button>
+              </form>
+            <form method="POST" action="{{ url_for('admin.reject_teacher', teacher_id=teacher.id) }}" style="margin:0;" onsubmit="return confirm('Reject and remove this registration?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger btn-sm">Reject</button>
+              </form>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="empty-state">No pending approvals.</p>
+    {% endif %}
+  </div>
+
+  <div class="card-grid">
+
+    <div class="card">
+      <h3>👩‍🏫 Approved Teachers ({{ approved_teachers|length }})</h3>
+      {% if approved_teachers %}
+        {% for teacher in approved_teachers %}
+          <div class="list-row">
+            <div>
+              <strong>{{ teacher.name }}</strong><br>
+              <small>ID: {{ teacher.teacher_id }} · {{ teacher.phone }}</small>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <form method="POST" action="{{ url_for('admin.reset_teacher_password', teacher_id=teacher.id) }}" style="margin:0;" onsubmit="return confirm('Generate a new temporary password for this teacher?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline btn-sm">Reset Password</button>
+              </form>
+              <form method="POST" action="{{ url_for('admin.delete_teacher', teacher_id=teacher.id) }}" style="margin:0;" onsubmit="return confirm('Remove this teacher? This also deletes their chat history.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="empty-state">No approved teachers yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h3>👨‍👩‍👧 Registered Parents ({{ parents|length }})</h3>
+      {% if parents %}
+        {% for parent in parents %}
+          <div class="list-row">
+            <div>
+              <strong>{{ parent.name }}</strong><br>
+              <small>{{ parent.phone }}</small>
+            </div>
+            <form method="POST" action="{{ url_for('admin.delete_parent', parent_id=parent.id) }}" style="margin:0;" onsubmit="return confirm('Remove this parent? This also deletes their chat history, linked student records, and registered face data.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger btn-sm">Delete</button>
+              </form>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="empty-state">No parents registered yet.</p>
+      {% endif %}
+    </div>
+
+  </div>
+
+</div>
+
+{% endblock %}

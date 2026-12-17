@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% set hide_navbar = true %}
+{% block title %}Parent Registration — AROVA{% endblock %}
+{% block content %}
+
+<div class="auth-shell">
+  <div class="auth-topbar"><a href="/" class="brand"><span class="brand-ring"></span> AROVA</a></div>
+
+  <div class="auth-bg">
+    <div class="auth-card">
+
+      <h2>Parent Registration</h2>
+      <p class="auth-subtext">Enter your details — we'll send an OTP to verify your phone number, then register your face for secure login.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, msg in messages %}
+          <div class="flash-error">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label>Full Name</label>
+        <input type="text" name="full_name" placeholder="Enter full name" required>
+
+        <label>Phone Number</label>
+        <input type="text" name="phone" placeholder="10-digit mobile number" maxlength="10" required>
+
+        <button type="submit">Register</button>
+      </form>
+
+      <p class="auth-foot">Already registered? <a href="/login">Login here</a></p>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

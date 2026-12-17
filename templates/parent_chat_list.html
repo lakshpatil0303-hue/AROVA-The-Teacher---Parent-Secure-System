@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Your Chats — AROVA{% endblock %}
+{% block content %}
+
+<div class="chat-list-container">
+
+  <div class="page-header" style="margin-bottom:20px;">
+    <div>
+      <span class="eyebrow">Messages</span>
+      <h2>Your Chats</h2>
+    </div>
+  </div>
+
+  {% if chats %}
+    {% for chat in chats %}
+      <div class="chat-card">
+        <div>
+          <strong>{{ chat.teacher_name }}</strong><br>
+          <small>{{ chat.last_message }}</small>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          {% if chat.unread > 0 %}
+            <span class="badge">{{ chat.unread }}</span>
+          {% endif %}
+          <a href="{{ url_for('parent.parent_chat', teacher_id=chat.teacher_id) }}">
+            <button class="btn btn-dark btn-sm">Open</button>
+          </a>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="empty-state">No chats yet.</p>
+  {% endif %}
+
+</div>
+
+{% endblock %}

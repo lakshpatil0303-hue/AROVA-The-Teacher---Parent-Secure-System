@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% set hide_navbar = true %}
+{% block title %}Registered — AROVA{% endblock %}
+{% block content %}
+
+<div class="auth-shell">
+  <div class="auth-bg">
+    <div class="success-card">
+
+      <div class="checkmark">&#10003;</div>
+
+      <h2>Registration Successful</h2>
+      <p>Your phone number is verified and your face is registered. You can now log in — you'll be asked for a quick face check each time.</p>
+
+      <a href="/login">
+        <button class="success-btn">Go to Login</button>
+      </a>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

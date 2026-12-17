@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% set hide_navbar = true %}
+{% block title %}Face Verification — AROVA{% endblock %}
+{% block content %}
+
+<div class="auth-shell">
+  <div class="auth-topbar"><a href="/" class="brand"><span class="brand-ring"></span> AROVA</a></div>
+
+  <div class="auth-bg">
+    <div class="auth-card" style="max-width:440px;">
+
+      <h2>Face Verification</h2>
+      <p class="auth-subtext">Look at the camera. We'll recognise you, then ask you to turn your head to one side — that proves it's a real person and not a photo.</p>
+
+      <!-- mirrored like a normal video call; the image sent to the server is NOT mirrored -->
+      <video id="video" class="scan-video" style="transform:scaleX(-1);" autoplay muted playsinline></video>
+
+      <p id="status" class="scan-status" style="font-size:16px;font-weight:600;">Press Start when you're ready</p>
+
+      <!-- head-turn gauge: only shown while asking for the turn -->
+      <div id="gauge" style="display:none;margin:0 0 16px;">
+        <div style="position:relative;height:16px;border-radius:8px;background:rgba(255,255,255,0.10);overflow:hidden;">
+          <div id="gaugeZone" style="position:absolute;top:0;bottom:0;background:rgba(242,169,59,0.45);"></div>
+          <div style="position:absolute;top:0;bottom:0;left:50%;width:2px;background:rgba(255,255,255,0.35);"></div>
+          <div id="gaugeDot" style="position:absolute;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;left:50%;transform:translateX(-50%);transition:left 0.15s linear;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;opacity:.7;margin-top:4px;"><span>◀ your left</span><span>your right ▶</span></div>
+      </div>
+
+      <div style="height:6px;border-radius:4px;background:rgba(255,255,255,0.08);overflow:hidden;margin-bottom:12px;">
+        <div id="progressBar" style="height:100%;width:0%;background:#f2a93b;transition:width 0.3s ease;"></div>
+      </div>
+
+      <p id="diag" style="font-size:12px;opacity:.55;text-align:center;margin:0 0 14px;min-height:16px;"></p>
+
+      <button id="startBtn" class="btn btn-primary btn-block">Start Verification</button>
+
+      <p class="auth-foot"><a href="/login">← Back to login</a></p>
+
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const video = document.getElementById("video");
+    const statusText = document.getElementById("status");
+    const diagText = document.getElementById("diag");
+    const startBtn = document.getElementById("startBtn");
+    const progressBar = document.getElementById("progressBar");
+    const gauge = document.getElementById("gauge");
+    const gaugeDot = document.getElementById("gaugeDot");
+    const gaugeZone = document.getElementById("gaugeZone");
+
+    const MAX_SECONDS = 90;          // hard stop; the server enforces its own, shorter, limits too
+    const MAX_CONSECUTIVE_ERRORS = 5;
+
+    let stream = null;
+    let running = false;
+    let startedAt = 0;
+    let frames = 0;
+    let errors = 0;
+
+    function setStatus(msg) { statusText.innerText = msg; }
+    function setProgress(p) { if (p !== null && p !== undefined) progressBar.style.width = p + "%"; }
+    function updateDiag(data) {
+        const res = video.videoWidth ? `${video.videoWidth}x${video.videoHeight}` : "no video yet";
+        const pose = (data && data.pose !== null && data.pose !== undefined) ? ` · head ${data.pose > 0 ? "+" : ""}${data.pose}` : "";
+        diagText.innerText = `camera ${res} · frames ${frames}${pose}`;
+    }
+    function stopCamera() {
+        if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+        video.srcObject = null;
+    }
+    function finish(message, retryLabel) {
+        running = false;
+        stopCamera();
+        gauge.style.display = "none";
+        setStatus(message);
+        startBtn.disabled = false;
+        startBtn.innerText = retryLabel || "Try Again";
+    }
+
+    // pose > 0 means the person turned to THEIR left. The preview is mirrored,
+    // so their left is the left of the screen: dot position = 50% - pose.
+    function showGauge(direction, pose, target) {
+        gauge.style.display = "block";
+        const zoneWidth = Math.max(0, 50 - target * 100);
+        if (direction === "left") {
+            gaugeZone.style.left = "0"; gaugeZone.style.right = "auto"; gaugeZone.style.width = zoneWidth + "%";
+        } else {
+            gaugeZone.style.right = "0"; gaugeZone.style.left = "auto"; gaugeZone.style.width = zoneWidth + "%";
+        }
+        const p = (pose === null || pose === undefined) ? 0 : pose;
+        gaugeDot.style.left = Math.min(97, Math.max(3, 50 - p * 100)) + "%";
+    }
+
+    startBtn.onclick = async () => {
+
+        startBtn.disabled = true;
+        errors = 0;
+        frames = 0;
+        setProgress(0);
+        gauge.style.display = "none";
+        setStatus("Starting…");
+
+        // 1) ask the server to begin a fresh attempt
+        try {
+            const r = await fetch("/face-scan/new", { method: "POST", headers: { "X-CSRF-Token": window.CSRF_TOKEN } });
+            const j = await r.json();
+            if (j.redirect) { window.location.href = j.redirect; return; }
+            if (!j.ok) { finish(j.message, "Try Again"); return; }
+        } catch (e) {
+            finish("Couldn't reach the server — check it is running and try again.");
+            return;
+        }
+
+        // 2) camera
+        if (!stream) {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false
+                });
+            } catch (error) {
+                console.error(error);
+                if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
+                    finish("No camera found on this device");
+                } else if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
+                    finish("Camera permission denied — allow access and retry");
+                } else {
+                    finish("Could not access camera: " + error.message);
+                }
+                return;
+            }
+        }
+
+        video.srcObject = stream;
+        running = true;
+        startedAt = performance.now();
+        setStatus("Starting camera…");
+        setTimeout(captureFrame, 400);
+    };
+
+    // One request at a time; the next frame is sent only after the previous
+    // answer has been handled.
+    async function captureFrame() {
+
+        if (!running) return;
+
+        if (performance.now() - startedAt > MAX_SECONDS * 1000) {
+            finish("Took too long — please try again.");
+            return;
+        }
+
+        if (video.readyState < 2 || !video.videoWidth) {
+            setStatus("Waiting for camera to start…");
+            setTimeout(captureFrame, 300);
+            return;
+        }
+
+        // Send at most 640px wide — plenty for the face networks, and quick to upload.
+        const scale = Math.min(1, 640 / video.videoWidth);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = canvas.toDataURL("image/jpeg", 0.85);
+
+        frames++;
+
+        let data = null;
+        try {
+            const res = await fetch("/verify-face", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": window.CSRF_TOKEN },
+                body: JSON.stringify({ image: imageData })
+            });
+            try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
+
+            if (!data) {
+                errors++;
+                setStatus(`Server error (HTTP ${res.status}) — see the terminal running the server`);
+                if (errors >= MAX_CONSECUTIVE_ERRORS) { finish("The server keeps returning errors. Check its terminal output."); return; }
+                setTimeout(captureFrame, 1200);
+                return;
+            }
+        } catch (err) {
+            console.error(err);
+            errors++;
+            setStatus("Network error talking to the server — retrying…");
+            if (errors >= MAX_CONSECUTIVE_ERRORS) { finish("Lost connection to the server."); return; }
+            setTimeout(captureFrame, 1200);
+            return;
+        }
+
+        errors = 0;
+        updateDiag(data);
+
+        if (data.status === "success") {
+            running = false;
+            setProgress(100);
+            gauge.style.display = "none";
+            setStatus("✓ Verified — signing you in…");
+            stopCamera();
+            setTimeout(() => { window.location.href = data.redirect; }, 500);
+            return;
+        }
+
+        if (data.status === "expired") {
+            if (data.redirect) { window.location.href = data.redirect; return; }
+            finish(data.message);
+            return;
+        }
+
+        if (data.status === "failed") {
+            finish(data.message);
+            return;
+        }
+
+        // status === "continue"
+        setStatus(data.message);
+        setProgress(data.progress);
+        if (data.phase === "turn" && data.direction) {
+            showGauge(data.direction, data.pose, data.turn_target);
+        } else {
+            gauge.style.display = "none";
+        }
+
+        setTimeout(captureFrame, 150);
+    }
+
+});
+</script>
+
+{% endblock %}

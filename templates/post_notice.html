@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Post Notice — AROVA{% endblock %}
+{% block content %}
+
+<div class="page" style="max-width:640px;">
+
+  <div class="page-header" style="margin-bottom:20px;">
+    <div>
+      <span class="eyebrow">Notices</span>
+      <h2>Post Notice</h2>
+    </div>
+  </div>
+
+  <div class="form-card" style="max-width:none;">
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <textarea name="message" placeholder="Enter notice here..." required></textarea>
+      <button type="submit" class="btn btn-primary">Post Notice</button>
+    </form>
+  </div>
+
+</div>
+
+{% endblock %}

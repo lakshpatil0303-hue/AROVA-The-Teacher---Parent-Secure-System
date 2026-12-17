@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% set hide_navbar = true %}
+{% block title %}AROVA — Secure Parent–Teacher Verification{% endblock %}
+{% block content %}
+
+<div class="auth-shell">
+  <div class="hero-shell">
+    <div>
+
+      <div class="hero-ring">
+        <span></span><span></span><span></span>
+      </div>
+
+      <div class="hero-title">AROVA</div>
+      <div class="hero-tagline">Secure, verified communication between parents and teachers</div>
+
+      <div class="hero-buttons">
+        <a href="/teacher-login">
+          <button class="btn btn-outline" style="color:#edeff5;border-color:rgba(255,255,255,0.25);">Continue as Teacher</button>
+        </a>
+        <a href="/login">
+          <button class="btn btn-primary">Continue as Parent</button>
+        </a>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

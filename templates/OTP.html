@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% set hide_navbar = true %}
+{% block title %}Verify OTP — AROVA{% endblock %}
+{% block content %}
+
+<div class="auth-shell">
+  <div class="auth-topbar"><a href="/" class="brand"><span class="brand-ring"></span> AROVA</a></div>
+
+  <div class="auth-bg">
+    <div class="auth-card">
+
+      <h2>OTP Verification</h2>
+      <p class="auth-subtext">Enter the 6-digit code sent to your registered mobile number.</p>
+
+      {% if demo_otp %}
+        <div class="flash-success">
+          Demo Mode: your OTP is <strong>{{ demo_otp }}</strong>. (Real SMS delivery is disabled — see README to enable Twilio.)
+        </div>
+      {% endif %}
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, msg in messages %}
+            <div class="flash-error">{{ msg }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="/verify-otp">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>One-Time Password</label>
+        <input type="text" name="otp" placeholder="Enter OTP" maxlength="6" inputmode="numeric" required>
+
+        <button type="submit">Verify OTP</button>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

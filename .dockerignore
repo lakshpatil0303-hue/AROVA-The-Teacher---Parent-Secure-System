@@ -1,0 +1,17 @@
+venv/
+__pycache__/
+*.pyc
+config/secrets.env
+faces/*
+uploads/temp_ids/*
+!faces/.gitkeep
+!uploads/temp_ids/.gitkeep
+local_dev_tools/
+.git/
+# Never bake your data into an image or send it to the builder
+data/
+**/*.db
+instance/
+logs/*
+.vscode/
+.idea/

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% set hide_navbar = true %}
+{% block title %}Teacher Registration — AROVA{% endblock %}
+{% block content %}
+
+<div class="auth-shell">
+  <div class="auth-topbar"><a href="/" class="brand"><span class="brand-ring"></span> AROVA</a></div>
+
+  <div class="auth-bg">
+    <div class="auth-card">
+
+      <h2>Teacher Registration</h2>
+      <p class="auth-subtext">Create your account to manage attendance and notices.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash-error">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Teacher ID</label>
+        <input type="text" name="teacher_id" placeholder="e.g. T101" required>
+
+        <label>Full Name</label>
+        <input type="text" name="name" placeholder="Enter full name" required>
+
+        <label>Phone Number</label>
+        <input type="text" name="phone" placeholder="Phone number (used for chat)" required>
+
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Choose a password" required>
+
+        <button type="submit">Register</button>
+      </form>
+
+      <p class="auth-foot"><a href="/teacher-login">Already have an account?</a></p>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

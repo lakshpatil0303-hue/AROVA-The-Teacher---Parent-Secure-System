@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Add Attendance — AROVA{% endblock %}
+{% block content %}
+
+<div class="page" style="max-width:560px;">
+
+  <div class="page-header" style="margin-bottom:20px;">
+    <div>
+      <span class="eyebrow">Attendance</span>
+      <h2>Add Attendance</h2>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="{% if category == 'error' %}page-flash-error{% else %}page-flash-success{% endif %}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="form-card">
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <select name="student_id" required>
+        {% for student in students %}
+          <option value="{{ student.id }}">{{ student.name }}</option>
+        {% endfor %}
+      </select>
+
+      <input type="number" name="present_Lectures" placeholder="Present Lectures" min="0" required>
+      <input type="number" name="total_Lectures" placeholder="Total Lectures" min="0" required>
+
+      <button type="submit" class="btn btn-primary btn-block">Save Attendance</button>
+
+    </form>
+  </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Chat with {{ parent.name }} — AROVA{% endblock %}
+{% block content %}
+
+<div class="chat-shell">
+
+  <div class="chat-header">
+    <div class="chat-avatar">{{ parent.name[0] | upper }}</div>
+    <h2 style="margin:0;">{{ parent.name }}</h2>
+  </div>
+
+  <div id="chat-box" class="chat-box">
+    {% for msg in messages %}
+      <div class="msg-row {% if msg.sender_id == session['id'] and msg.sender_role == 'teacher' %}sent{% else %}received{% endif %}">
+        <div class="msg-bubble">
+          {{ msg.message }}
+          {% if msg.sender_id == session['id'] and msg.sender_role == 'teacher' %}
+            <span class="tick {% if msg.seen %}seen{% endif %}">{% if msg.seen %}✓✓{% else %}✓{% endif %}</span>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="chat-input">
+    <input type="text" id="msg" placeholder="Type a message...">
+    <button onclick="sendMsg()">Send</button>
+  </div>
+
+</div>
+
+<script>
+function showNotification(message){
+    if (Notification.permission === "granted") {
+        new Notification("New message from parent", { body: message });
+    } else if (Notification.permission !== "denied") {
+        Notification.requestPermission();
+    }
+}
+</script>
+
+<script src="{{ url_for('static', filename='js/socket.io.min.js') }}"></script>
+
+<script>
+const socket = io();
+
+// Who I am is decided by the server from my login session - these values are
+// only used to decide which side of the screen a bubble goes on.
+const MY_ID = {{ session['id'] | tojson }};
+const MY_ROLE = "teacher";
+const PEER_ID = {{ parent.id | tojson }};
+const PEER_ROLE = "parent";
+
+// Join this conversation's private room.
+socket.emit("join_room", { peer_id: PEER_ID });
+
+// Opening the thread marks the other person's messages to me as seen.
+socket.emit("message_seen", { peer_id: PEER_ID });
+
+function sendMsg(){
+    const input = document.getElementById("msg");
+    const message = input.value.trim();
+    if (!message) return;
+
+    socket.emit("send_message", { peer_id: PEER_ID, message: message });
+    input.value = "";
+}
+
+// Messages are inserted as TEXT, never as HTML, so a message containing
+// markup or script can't run in the other person's browser.
+function addBubble(text, sent){
+    const chatBox = document.getElementById("chat-box");
+    const row = document.createElement("div");
+    row.className = "msg-row " + (sent ? "sent" : "received");
+
+    const bubble = document.createElement("div");
+    bubble.className = "msg-bubble";
+    bubble.appendChild(document.createTextNode(text));
+
+    if (sent) {
+        const tick = document.createElement("span");
+        tick.className = "tick";
+        tick.textContent = "✓";
+        bubble.appendChild(document.createTextNode(" "));
+        bubble.appendChild(tick);
+    }
+
+    row.appendChild(bubble);
+    chatBox.appendChild(row);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+socket.on("receive_message", function(data){
+    if (data.sender_id === MY_ID && data.sender_role === MY_ROLE) {
+        addBubble(data.message, true);
+    } else {
+        addBubble(data.message, false);
+        showNotification(data.message);
+
+        // They're viewing this page right now, so mark their messages seen.
+        socket.emit("message_seen", { peer_id: PEER_ID });
+    }
+});
+
+// The other person opened the thread: sent ticks become double blue.
+socket.on("seen_update", function(data){
+    if (data.reader_id !== PEER_ID || data.reader_role !== PEER_ROLE) return;
+
+    document.querySelectorAll(".msg-row.sent .tick").forEach(function(tick){
+        tick.textContent = "✓✓";
+        tick.classList.add("seen");
+    });
+});
+</script>
+{% endblock %}

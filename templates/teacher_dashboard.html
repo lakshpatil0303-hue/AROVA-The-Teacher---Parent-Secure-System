@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Teacher Dashboard — AROVA{% endblock %}
+{% block content %}
+
+<div class="page">
+
+  <div class="page-header">
+    <div>
+      <span class="eyebrow">Teacher Dashboard</span>
+      <h2>Welcome, {{ session['name'] }}</h2>
+      <p class="subtext">Manage attendance and communicate with parents securely.</p>
+    </div>
+    <a href="{{ url_for('auth.logout') }}"><button class="btn btn-danger">Logout</button></a>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="{% if category == 'error' %}page-flash-error{% else %}page-flash-success{% endif %}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="card-grid">
+
+    <div class="card">
+      <h3>🧑‍🎓 Students</h3>
+      <p class="subtext" style="margin-bottom:14px;">Add students and link them to a parent.</p>
+      <a href="{{ url_for('teacher.add_student') }}"><button class="btn btn-primary btn-sm">Manage Students</button></a>
+    </div>
+
+    <div class="card">
+      <h3>📋 Add Attendance</h3>
+      <p class="subtext" style="margin-bottom:14px;">Record present/total lectures for a student.</p>
+      <a href="{{ url_for('teacher.add_attendance') }}"><button class="btn btn-primary btn-sm">Add Attendance</button></a>
+    </div>
+
+    <div class="card">
+      <h3>📢 Notices</h3>
+      <p class="subtext" style="margin-bottom:14px;">Post and manage notices for parents.</p>
+      <a href="{{ url_for('teacher.manage_notices') }}"><button class="btn btn-primary btn-sm">Manage Notices</button></a>
+    </div>
+
+    <div class="card">
+      <h3>📊 Attendance Report</h3>
+      <p class="subtext" style="margin-bottom:14px;">View attendance per student.</p>
+      <a href="{{ url_for('teacher.attendance_report') }}"><button class="btn btn-primary btn-sm">View Report</button></a>
+    </div>
+
+    <div class="card">
+      <h3>📈 Analytics</h3>
+      <p class="subtext" style="margin-bottom:14px;">Attendance trends at a glance.</p>
+      <a href="{{ url_for('teacher.attendance_analytics') }}"><button class="btn btn-primary btn-sm">View Analytics</button></a>
+    </div>
+
+    <div class="card" style="grid-column: 1 / -1;">
+      <h3>💬 Chat with Parents</h3>
+      {% if parent_list %}
+        {% for entry in parent_list %}
+          <div class="list-row">
+            <div>
+              <strong>{{ entry.parent.name }}</strong><br>
+              <small>{{ entry.parent.phone }}</small>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              {% if entry.unread > 0 %}
+                <span class="badge">{{ entry.unread }}</span>
+              {% endif %}
+              <a href="{{ url_for('teacher.teacher_chat', parent_id=entry.parent.id) }}">
+                <button class="btn btn-dark btn-sm">Chat</button>
+              </a>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="empty-state">No parents registered yet.</p>
+      {% endif %}
+    </div>
+
+  </div>
+
+</div>
+
+{% endblock %}

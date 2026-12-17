@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Attendance Report — AROVA{% endblock %}
+{% block content %}
+
+<div class="page">
+
+  <div class="page-header" style="margin-bottom:20px;">
+    <div>
+      <span class="eyebrow">Attendance</span>
+      <h2>Attendance Report</h2>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <table>
+      <tr>
+        <th>Student Name</th>
+        <th>Present</th>
+        <th>Total</th>
+      </tr>
+      {% for row in data %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td>{{ row.present }}</td>
+          <td>{{ row.total }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+</div>
+
+{% endblock %}
