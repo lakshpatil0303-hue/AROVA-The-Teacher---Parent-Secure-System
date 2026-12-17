@@ -29,3 +29,6 @@ Database/face_labels.json
 data/
 instance/
 .pytest_cache/
+data/
+instance/
+.pytest_cache/
